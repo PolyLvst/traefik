@@ -1,25 +1,54 @@
 http:
   routers:
+    # cbt.nusitek.com is retired (2026-12-08): teachers use cbt1.anshar.my.id,
+    # which xobdg serves directly with its own cert. Old bookmarks and the
+    # erina-pwa tile land on the same path there. Temporary (302) while it is
+    # monitored, so browsers do not cache it.
     cbt-sg-in:
       rule: "Host(`cbt.nusitek.com`)"
       entryPoints:
         - websecure
-      service: cbt-sg-in
+      service: noop@internal
+      middlewares:
+        - cbt-to-cbt1
       tls:
         certResolver: letsencrypt
 
+    # Cert only — ACME domains are derived from Host rules. Real traffic on this
+    # leg arrives as Host(`cbt1.anshar.my.id`) below.
+    cbt-legacy-cert:
+      rule: "Host(`cbt-relay-sg-to-xobdg.nusitek.com`)"
+      entryPoints:
+        - websecure
+      service: cbt-legacy-in
+      tls:
+        certResolver: letsencrypt
+
+    # No certResolver: cbt1.anshar.my.id resolves to the old server, so ACME
+    # would fail here. Handshake uses SNI cbt-relay-sg-to-xobdg.nusitek.com.
+    cbt-legacy-in:
+      rule: "Host(`cbt1.anshar.my.id`)"
+      entryPoints:
+        - websecure
+      service: cbt-legacy-in
+      tls: {}
+
   services:
-    cbt-sg-in:
+    cbt-legacy-in:
       loadBalancer:
-        # Keep the original Host (cbt.nusitek.com) all the way to the backend so
-        # the app's base_url()/links stay on cbt.nusitek.com. The TLS leg still
-        # dials the VPS with SNI cbt.xobdg.nusitek.com (see serverName below), so
-        # the VPS's real LE cert validates — SNI and Host are independent layers.
-        # The VPS Traefik must therefore also route Host(`cbt.nusitek.com`).
+        # Keep Host: cbt1.anshar.my.id all the way to the backend so the app's
+        # base_url() stays on it. The TLS leg dials the VPS with SNI
+        # cbt.xobdg.nusitek.com (serverName below), so its LE cert validates.
         passHostHeader: true
         servers:
           - url: "https://cbt.xobdg.nusitek.com"
         serversTransport: cbt-migration-upstream
+
+  middlewares:
+    cbt-to-cbt1:
+      redirectRegex:
+        regex: "^https?://cbt\\.nusitek\\.com/(.*)"
+        replacement: "https://cbt1.anshar.my.id/${1}"
 
   serversTransports:
     cbt-migration-upstream:
