@@ -69,6 +69,15 @@ services:
       # Basic Auth Middleware
       - traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_AUTH}
 
+  # Old WA gateway port :8050: answers 410 with a message (see anshar-wa-gateway.yml).
+  wagateway-gone:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    networks:
+      - proxy
+    volumes:
+      - ./traefik-data/wagateway-gone.conf:/etc/nginx/conf.d/default.conf:ro
+
 networks:
   proxy:
     name: proxy

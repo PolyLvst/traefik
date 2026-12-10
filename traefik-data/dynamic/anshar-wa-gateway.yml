@@ -1,30 +1,17 @@
-# ===============================================================
-# :8050 → reverse-proxy (pass-through) to
-#         https://anshar-wa-gateway.xobdg.nusitek.com
-#
-# Anything hitting the bare HTTP entrypoint on port 8050 is
-# forwarded transparently to the WA gateway. The client stays on
-# :8050 (no 302); Traefik proxies the request and relays the
-# response. Path/query are preserved as-is.
-#
-# passHostHeader: false → Traefik rewrites the Host header (and TLS
-# SNI) to the upstream host so the backend's vhost routing and
-# Let's Encrypt cert match.
-#
-# The "wagateway" entrypoint (:8050) is declared in docker-compose.yml.
-# ===============================================================
-
+# :8050 was the old WA gateway address (relayed to xobdg). Retired 2026-12-10:
+# app-erina-api and Uptime Kuma call the gateway inside xobdg's Docker network,
+# and E-RINA Absen goes through app-erina-api. Anything still hitting :8050 gets
+# 410 with a message from the wagateway-gone container (docker-compose.yml).
 http:
   routers:
     anshar-wa-gateway:
       rule: "PathPrefix(`/`)"
       entryPoints:
         - wagateway
-      service: anshar-wa-gateway
+      service: wagateway-gone
 
   services:
-    anshar-wa-gateway:
+    wagateway-gone:
       loadBalancer:
-        passHostHeader: false
         servers:
-          - url: "https://anshar-wa-gateway.xobdg.nusitek.com"
+          - url: "http://wagateway-gone:80"
