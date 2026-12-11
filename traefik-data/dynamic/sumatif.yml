@@ -5,8 +5,10 @@ http:
     # proxies the old names here only to send old bookmarks on, path kept.
     # Temporary (302) so browsers do not cache it; remove after a month unused.
     # sumatifbe.nusitek.com is gone: the new frontend calls /kyoshitsu/v1 on its own host.
+    # erina.nusitek.com (E-RINA PWA, moved to erina.anshar.my.id the same day) joined
+    # here once its own DNS record was dropped for the proxied *.nusitek.com wildcard.
     sumatif-old-in:
-      rule: "Host(`sumatif.nusitek.com`) || Host(`ekinerja.nusitek.com`)"
+      rule: "Host(`sumatif.nusitek.com`) || Host(`ekinerja.nusitek.com`) || Host(`erina.nusitek.com`)"
       entryPoints:
         - websecure
       service: noop@internal
@@ -18,5 +20,5 @@ http:
   middlewares:
     sumatif-to-anshar:
       redirectRegex:
-        regex: "^https?://(sumatif|ekinerja)\\.nusitek\\.com/(.*)"
+        regex: "^https?://(sumatif|ekinerja|erina)\\.nusitek\\.com/(.*)"
         replacement: "https://${1}.anshar.my.id/${2}"
