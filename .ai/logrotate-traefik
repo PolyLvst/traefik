@@ -1,0 +1,15 @@
+# Copy of /etc/logrotate.d/traefik on SG 170.187.230.200 (installed by hand as root, 2026-12-11).
+# Not deployed by sendrepo. After a change here, install it again:
+#   scp .ai/logrotate-traefik root@170.187.230.200:/etc/logrotate.d/traefik && ssh root@170.187.230.200 logrotate -d /etc/logrotate.d/traefik
+/root/traefik/traefik-data/logs/access.log {
+    daily
+    rotate 365
+    dateext
+    compress
+    delaycompress
+    missingok
+    notifempty
+    postrotate
+        docker kill --signal=USR1 traefik >/dev/null 2>&1 || true
+    endscript
+}

@@ -6,3 +6,6 @@ traefik-data/letsencrypt/acme.json
 
 # Logs
 *.log
+
+# Access logs live only on the server (logrotate)
+traefik-data/logs/

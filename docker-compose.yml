@@ -48,10 +48,23 @@ services:
       # Logging
       - --log.level=INFO
       - --accesslog=true
+      # Traefik v3 drops every request header from the access log by default,
+      # so the CLF User-Agent field was always "-". Keep only User-Agent.
+      - --accesslog.fields.headers.names.User-Agent=keep
+      # Access log to a file kept for 365 days by /etc/logrotate.d/traefik on the host
+      # (docker logs are lost on every recreate). USR1 makes Traefik reopen it after rotation.
+      - --accesslog.filepath=/logs/access.log
+      - --accesslog.bufferingsize=100
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ./traefik-data/letsencrypt:/letsencrypt
       - ./traefik-data/dynamic:/etc/traefik/dynamic:ro
+      - ./traefik-data/logs:/logs
+    logging:
+      driver: json-file
+      options:
+        max-size: 50m
+        max-file: "3"
     labels:
       # Enable Traefik for this service
       - traefik.enable=true
