@@ -1,0 +1,22 @@
+http:
+  routers:
+    # classlog moved to xobdg (2026-12): sumatif.nusitek.com and ekinerja.nusitek.com
+    # are now sumatif.anshar.my.id and ekinerja.anshar.my.id there. Cloudflare
+    # proxies the old names here only to send old bookmarks on, path kept.
+    # Temporary (302) so browsers do not cache it; remove after a month unused.
+    # sumatifbe.nusitek.com is gone: the new frontend calls /kyoshitsu/v1 on its own host.
+    sumatif-old-in:
+      rule: "Host(`sumatif.nusitek.com`) || Host(`ekinerja.nusitek.com`)"
+      entryPoints:
+        - websecure
+      service: noop@internal
+      middlewares:
+        - sumatif-to-anshar
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    sumatif-to-anshar:
+      redirectRegex:
+        regex: "^https?://(sumatif|ekinerja)\\.nusitek\\.com/(.*)"
+        replacement: "https://${1}.anshar.my.id/${2}"
