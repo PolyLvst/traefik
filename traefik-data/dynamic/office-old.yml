@@ -1,0 +1,22 @@
+http:
+  routers:
+    # The office apps left nexus100's Cloudflare tunnel (2026-12): filebrowser, print and
+    # scancreator are now <name>.xobdg.nusitek.com, served by the xobdg front Traefik over
+    # WireGuard. Once their tunnel records are deleted, the proxied *.nusitek.com wildcard
+    # sends the old names here only to pass old bookmarks on, path kept.
+    # Temporary (302) so browsers do not cache it; remove after a month unused.
+    office-old-in:
+      rule: "Host(`filebrowser.nusitek.com`) || Host(`print.nusitek.com`) || Host(`scancreator.nusitek.com`)"
+      entryPoints:
+        - websecure
+      service: noop@internal
+      middlewares:
+        - office-to-xobdg
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    office-to-xobdg:
+      redirectRegex:
+        regex: "^https?://(filebrowser|print|scancreator)\\.nusitek\\.com/(.*)"
+        replacement: "https://${1}.xobdg.nusitek.com/${2}"
